@@ -10,10 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `credential_result_uri` is supplied by the Agent, not issued by the Verifier. The result may be hosted by the Agent, the relaying intermediary, or the remote fulfillment surface. The Verifier fetches an Agent-chosen `https` URL with redirect, address, size, and time bounds. `expires_at` now describes how long the host serves the URL.
+- Result binding is delegated to OpenID4VP. The spec no longer describes what a result's audience is; it says a result is bound as OpenID4VP specifies for the request's mode and the transport that delivered it. The earlier text described a signed request as binding the result's audience to the Verifier's identity, which is not what OpenID4VP does over the Digital Credentials API.
+- Response encryption follows `response_mode` on both paths: `dc_api.jwt` with a key in `client_metadata.jwks` encrypts natively and on the relayed path (the remote handler produces the JWE); under `dc_api` the result travels in clear text. The relaying intermediary forwards the result unchanged.
 
 ### Fixed
 
 - By-reference example URL no longer uses a `.well-known` path, which RFC 8615 reserves for registered names.
+- Token exchange response table follows RFC 8693 §2.2.1: `issued_token_type` is REQUIRED; `scope` is OPTIONAL when identical to the scope the Agent requested and REQUIRED otherwise.
+- Agent Processing Rules no longer refer to the `proof` object removed in 0.2.0.
+- Removed a SHOULD NOT sentence about multiple `PROOF-RESPONSE` values that restated, at a weaker level, the MUST NOT single-field-line rule above it.
+- Result Artifact and Credential Reference definitions no longer refer to each other in a loop.
+- The embedded `<data>` JSON writes `<` and `&` as the JSON escapes `\u003c` and `\u0026`, so the text survives HTML parsing unchanged; Appendix C says `$schema` MUST be set when embedded, matching the section text.
+- A `PROOF-RESULT` object that carries an `error` member is the x401 Error Object; deployment-defined objects MUST NOT carry one.
+- Examples: `data` is shown as the object the Digital Credentials API returns; the JAR `exp` lands on the same day as the `expires_at` values; the payment warning describes the hint as a small object.
+- References: dropped RFC 8414 (never cited); added RFC 3339 (`expires_at`) and RFC 7515 (`x5c`).
+- "a x401" → "an x401".
 - Site build renders a copy of the current spec at `/spec/<version>/` and serves a `404.html`, so a versioned URL such as `/spec/0.2.0` no longer falls into the root redirect loop.
 
 ## [0.2.0]
