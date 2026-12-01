@@ -11,9 +11,9 @@
     "spec:render": "node scripts/render-spec.mjs"
   },
   "dependencies": {
-    "spec-up": "0.12.1"
+    "spec-up": "0.12.2"
   },
   "devDependencies": {
-    "vitest": "^4.1.9"
+    "vitest": "^5.1.2"
   }
 }
