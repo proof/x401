@@ -7,11 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Appendix E, a JSON Schema for the `PROOF-RESULT` value (the x401 Error Object, or a deployment-defined object with no `error` member), published at `https://x401.proof.com/spec/0.2.0/schemas/result.json`.
+- Appendix D, a JSON Schema for the `PROOF-RESPONSE` value (a Result Artifact or an x401 Token Object), published at `https://x401.proof.com/spec/0.2.0/schemas/response.json`.
+- JSON Schema for the conversation message content of the `x401.proof.com/poppy` Poppy extension, published for version 1 of the extension at `https://x401.proof.com/poppy/1/x401-content.schema.json`.
+
 ### Changed
 
+- The JSON Schemas are published for each specification version, at `https://x401.proof.com/spec/<version>/schemas/`, with a copy at `https://x401.proof.com/spec/latest/schemas/`. Each schema lists every member of its version and rejects others.
+- Appendix C requires an `https` `return_uri`, and `data.request` in an `openid4vp-v1-signed` entry.
+- The proof header field table links each header field to its JSON Schema.
 - `credential_result_uri` is supplied by the Agent, not issued by the Verifier. The result may be hosted by the Agent, the relaying intermediary, or the remote fulfillment surface. The Verifier fetches an Agent-chosen `https` URL with redirect, address, size, and time bounds. `expires_at` now describes how long the host serves the URL.
 - Result binding is delegated to OpenID4VP. The spec no longer describes what a result's audience is; it says a result is bound as OpenID4VP specifies for the request's mode and the transport that delivered it. The earlier text described a signed request as binding the result's audience to the Verifier's identity, which is not what OpenID4VP does over the Digital Credentials API.
-- Response encryption follows `response_mode` on both paths: `dc_api.jwt` with a key in `client_metadata.jwks` encrypts natively and on the relayed path (the remote handler produces the JWE); under `dc_api` the result travels in clear text. The relaying intermediary forwards the result unchanged.
+- Response encryption follows `response_mode` on both paths: `dc_api.jwt` encrypts natively and on the relayed path (the remote handler produces the JWE); under `dc_api` the result travels in clear text. The relaying intermediary forwards the result unchanged.
+- The x401 request object schema URL, used as the embedded `<data>` `$schema` value and as the Appendix C `$id`, is `https://x401.proof.com/spec/0.2.0/schemas/request.json`. The site build publishes Appendix C at that URL. The former `https://x401.id/spec/schemas/request.json` never resolved.
+- The Verifier's encryption key is obtained as specified by the OpenID4VP specification. The earlier text named `client_metadata.jwks`, which a Wallet ignores under the `openid_federation:` Client Identifier Prefix.
 
 ### Fixed
 

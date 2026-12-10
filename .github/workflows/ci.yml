@@ -21,3 +21,10 @@ jobs:
       - run: npm ci
       - run: npm run site:build
       - run: test -f www/spec/latest/index.html
+      - run: test -f www/poppy/1/x401-content.schema.json
+      - run: test -f www/spec/latest/schemas/request.json
+      - run: test -f www/spec/0.2.0/schemas/request.json
+      - run: test -f www/spec/latest/schemas/response.json
+      - run: test -f www/spec/0.2.0/schemas/response.json
+      - run: test -f www/spec/latest/schemas/result.json
+      - run: test -f www/spec/0.2.0/schemas/result.json
