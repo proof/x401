@@ -661,7 +661,7 @@ An intermediary that relays the x401 payload to a remote handler MUST add a `ret
 The intermediary passes `credential_requirements` to the handler unchanged; the handler is not asked to disassemble it, nor is it told which entry to use. It evaluates the request the way the Digital Credentials API would and returns a result for whichever entry it can satisfy. A remote handler that does not invoke the Digital Credentials API:
 
 1. MUST consider the `requests[]` entries whose `protocol` and credential formats it implements, and among those, MUST attempt to satisfy each entry's `dcql_query` — including any `credential_sets` / `claim_sets` alternatives within it — against the credentials available to it, with Holder selection where applicable. Which entry is used is the *outcome* of this matching, not a prior choice; an entry is usable only if a held credential satisfies its query.
-2. For a satisfiable entry, MUST read the OpenID4VP request from its `data` — the claims of the signed request object for `openid4vp-v1-signed`, or the request parameters directly for `openid4vp-v1-unsigned` — and produce a result that satisfies that `dcql_query`, bound to its `nonce`. It honors `client_metadata` for accepted formats and, when `response_mode` is `dc_api.jwt`, encrypts the result to the Verifier's encryption key, which OpenID4VP Section 8.3 takes from `client_metadata.jwks` or from another mechanism the Client Identifier Prefix allows. For a signed request it binds the result's audience to the request's `client_id`.
+2. For a satisfiable entry, MUST read the OpenID4VP request from its `data` — the claims of the signed request object for `openid4vp-v1-signed`, or the request parameters directly for `openid4vp-v1-unsigned` — and produce a result that satisfies that `dcql_query`, bound to its `nonce`. It honors `client_metadata` for accepted formats and, when `response_mode` is `dc_api.jwt`, encrypts the result to the Verifier's encryption key, as specified by the OpenID4VP specification. For a signed request it binds the result's audience to the request's `client_id`.
 3. MUST treat the Digital Credentials API transport as not applicable to relayed delivery: it returns the result to `return_uri`, and it does not enforce `expected_origins` (there is no invoking Web origin).
 4. MUST NOT weaken or alter the `dcql_query` or `nonce`, and MUST deliver the resulting [[ref: Credential Result]] to `return_uri`. If it can satisfy no entry, it returns no result and SHOULD signal that failure to the intermediary rather than returning a partial or substitute result.
 
@@ -675,9 +675,9 @@ A Verifier that may have its request fulfilled either natively — invoked throu
 
 1. SHOULD use a signed request (`openid4vp-v1-signed`). It is the only request mode that carries any Verifier binding across a relay (audience via `client_id`), and it is equally valid natively. An unsigned request is fulfillable by a remote handler but binds only to the `nonce`; see [Verifier Binding](#verifier-binding).
 2. MUST make its identity and request-signing key resolvable from the request alone. The Verifier SHOULD embed its signing certificate chain in the request JWS `x5c` header (RFC 7515), or use a `client_id` whose key material is publicly resolvable (for example the `decentralized_identifier:` or `openid_federation:` Client Identifier Prefix), so a handler with no prior relationship can verify the signature and confirm it matches `client_id` offline. A Verifier MUST NOT rely on a `client_id` scheme or key whose resolution depends on the invoking Web origin or on prior DC-API interaction, because neither exists on the relayed path.
-3. MUST carry every input a fulfiller needs inside the request object: the `nonce`, the `dcql_query` (including any `credential_sets` / `claim_sets` alternatives), the accepted formats in `client_metadata`, any response-encryption key (in `client_metadata.jwks`, unless the Client Identifier Prefix provides it, as `openid_federation:` does), and the `exp`. A remote handler reads these directly from the request `data` — the signed request object's claims for a signed request — not from any API surface, so a value referenced only through the DC-API or a same-origin session is unavailable to it.
+3. MUST carry every input a fulfiller needs inside the request object: the `nonce`, the `dcql_query` (including any `credential_sets` / `claim_sets` alternatives), the accepted formats in `client_metadata`, any response-encryption key as specified by the OpenID4VP specification, and the `exp`. A remote handler reads these directly from the request `data` — the signed request object's claims for a signed request — not from any API surface, so a value referenced only through the DC-API or a same-origin session is unavailable to it.
 4. SHOULD still set `expected_origins` for the native path, but MUST NOT make correct processing depend on it. A remote handler has no invoking origin to pre-authorize, so a request whose only Verifier binding is `expected_origins` degrades to `nonce`-only when relayed.
-5. MUST, when response confidentiality through the intermediary or the `return_uri` host is required, set `response_mode` to `dc_api.jwt` and make its encryption key available as OpenID4VP Section 8.3 defines for its Client Identifier Prefix; the Credential Manager or the remote handler then produces the encrypted `response`, and the relaying intermediary forwards it unchanged. Under `dc_api` the result travels in clear text on both paths.
+5. MUST, when response confidentiality through the intermediary or the `return_uri` host is required, set `response_mode` to `dc_api.jwt` and make its encryption key available as specified by the OpenID4VP specification; the Credential Manager or the remote handler then produces the encrypted `response`, and the relaying intermediary forwards it unchanged. Under `dc_api` the result travels in clear text on both paths.
 6. SHOULD size `exp` to accommodate relay latency and Holder interaction, which take longer than a same-device interactive flow, and SHOULD rely on the freshness and uniqueness of the `nonce` for replay protection rather than on a tight `exp`; see [Verifier State and Stateless Operation](#verifier-state-and-stateless-operation).
 7. SHOULD use signature algorithms and credential formats an arbitrary Credential Manager can verify and produce, and SHOULD NOT over-constrain `client_metadata` to formats only a specific native Credential Manager implements.
 
@@ -1686,5 +1686,96 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
     }
   },
   "additionalProperties": false
+}
+```
+
+## Appendix D: x401 Response Object JSON Schema
+
+The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header field carries before base64url encoding: a [Result Artifact](#result-artifact) or an [x401 Token Object](#x401-token-object). The schema is published at `https://x401.proof.com/spec/schemas/response.json`.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x401.proof.com/spec/schemas/response.json",
+  "title": "x401 Proof Response Value",
+  "description": "Schema for the JSON object that a PROOF-RESPONSE header field carries, base64url-encoded: a Result Artifact or an x401 Token Object.",
+  "oneOf": [
+    { "$ref": "#/$defs/resultArtifact" },
+    { "$ref": "#/$defs/tokenObject" }
+  ],
+  "$defs": {
+    "credentialResult": {
+      "type": "object",
+      "required": ["protocol", "data"],
+      "description": "The Credential Result, as the { protocol, data } object that the Digital Credentials API produces.",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "enum": ["openid4vp-v1-signed", "openid4vp-v1-unsigned"],
+          "description": "The DC API protocol identifier of the request entry that the result answers."
+        },
+        "data": {
+          "type": "object",
+          "description": "Protocol-specific result data, such as { \"vp_token\": { ... } } or, for an encrypted response, { \"response\": \"<JWE>\" }."
+        }
+      }
+    },
+    "resultArtifact": {
+      "type": "object",
+      "description": "A Result Artifact. It carries the Credential Result inline in credential_result or by reference in credential_result_uri.",
+      "oneOf": [
+        { "required": ["credential_result"] },
+        { "required": ["credential_result_uri"] }
+      ],
+      "properties": {
+        "credential_result": { "$ref": "#/$defs/credentialResult" },
+        "credential_result_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "An HTTPS URL, supplied by the Agent, that the Verifier dereferences with GET to fetch the Credential Result."
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 time after which credential_result_uri is no longer served."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "The x401 request_id, when present."
+        },
+        "agent_id": {
+          "type": "string",
+          "description": "An Agent Identifier for the HTTP caller, when the deployment binds the Agent to the retry."
+        }
+      },
+      "additionalProperties": false
+    },
+    "tokenObject": {
+      "type": "object",
+      "required": ["scheme", "version", "token_type", "access_token"],
+      "description": "An x401 Token Object, which carries a Verification Token.",
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "const": "x401",
+          "description": "MUST be the string \"x401\"."
+        },
+        "version": {
+          "type": "string",
+          "description": "The x401 token object version."
+        },
+        "token_type": {
+          "type": "string",
+          "description": "The token type of the Verification Token. For Verification Tokens defined by this specification, the value is \"Bearer\"."
+        },
+        "access_token": {
+          "type": "string",
+          "description": "The Verification Token issued to the Agent."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
 }
 ```

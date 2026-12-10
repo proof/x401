@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Appendix D, a JSON Schema for the `PROOF-RESPONSE` value (a Result Artifact or an x401 Token Object), published at `https://x401.proof.com/spec/schemas/response.json`.
 - JSON Schema for the conversation message content of the `x401.proof.com/poppy` Poppy extension, published at `https://x401.proof.com/poppy/x401-content.schema.json`.
 
 ### Changed
@@ -17,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Result binding is delegated to OpenID4VP. The spec no longer describes what a result's audience is; it says a result is bound as OpenID4VP specifies for the request's mode and the transport that delivered it. The earlier text described a signed request as binding the result's audience to the Verifier's identity, which is not what OpenID4VP does over the Digital Credentials API.
 - Response encryption follows `response_mode` on both paths: `dc_api.jwt` encrypts natively and on the relayed path (the remote handler produces the JWE); under `dc_api` the result travels in clear text. The relaying intermediary forwards the result unchanged.
 - The x401 request object schema URL, used as the embedded `<data>` `$schema` value and as the Appendix C `$id`, is `https://x401.proof.com/spec/schemas/request.json`. The site build publishes Appendix C at that URL. The former `https://x401.id/spec/schemas/request.json` never resolved.
-- The Verifier's encryption key comes from where OpenID4VP Section 8.3 defines for the request's Client Identifier Prefix, not only from `client_metadata.jwks`. A Wallet ignores `client_metadata` under `openid_federation:`, so the earlier text left those Verifiers with no key.
+- The Verifier's encryption key is obtained as specified by the OpenID4VP specification. The earlier text named `client_metadata.jwks`, which a Wallet ignores under the `openid_federation:` Client Identifier Prefix.
 
 ### Fixed
 

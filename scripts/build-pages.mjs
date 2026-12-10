@@ -48,18 +48,21 @@ await writeFile(
   "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n",
 );
 const specSource = await readFile(path.join(repoRoot, "spec.md"), "utf8");
-const appendixC = specSource.slice(specSource.indexOf("## Appendix C"));
-const requestSchemaMatch = appendixC.match(/```json\n([\s\S]*?)\n```/);
-if (!requestSchemaMatch) {
-  throw new Error("Appendix C of spec.md has no JSON Schema block");
+const appendices = specSource.slice(specSource.indexOf("## Appendix C"));
+const schemaBaseUrl = "https://x401.proof.com/spec/schemas/";
+const publishedSchemas = [...appendices.matchAll(/```json\n([\s\S]*?)\n```/g)]
+  .map(([, block]) => JSON.parse(block))
+  .filter((schema) => typeof schema.$id === "string" && schema.$id.startsWith(schemaBaseUrl));
+for (const expected of ["request.json", "response.json"]) {
+  if (!publishedSchemas.some((schema) => schema.$id === schemaBaseUrl + expected)) {
+    throw new Error(`spec.md has no JSON Schema with $id ${schemaBaseUrl}${expected}`);
+  }
 }
-const requestSchema = JSON.parse(requestSchemaMatch[1]);
-const requestSchemaUrl = new URL(requestSchema.$id);
-await mkdir(path.join(outputDir, path.dirname(requestSchemaUrl.pathname)), { recursive: true });
-await writeFile(
-  path.join(outputDir, requestSchemaUrl.pathname),
-  `${JSON.stringify(requestSchema, null, 2)}\n`,
-);
+for (const schema of publishedSchemas) {
+  const schemaPath = path.join(outputDir, new URL(schema.$id).pathname);
+  await mkdir(path.dirname(schemaPath), { recursive: true });
+  await writeFile(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
+}
 await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), { recursive: true });
 await cp(headersFile, path.join(outputDir, "_headers"));
 await writeFile(path.join(outputDir, ".nojekyll"), "");
