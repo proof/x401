@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://x401.proof.com/poppy/x401-content.schema.json",
     "title": "x401 Poppy extension message content",
-    "description": "The value of extensions[\"x401.proof.com/poppy\"] in a Company message (Poppy spec 8.4).",
+    "description": "The value of extensions[\"x401.proof.com/poppy\"] in a Company message (Poppy spec 8.4). MCP tool results carry the same object in structuredContent[\"x401.proof.com/poppy\"].",
     "type": "object",
     "properties": {
         "proof_request": {

@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The JSON Schemas in Appendices C, D and E accept members they don't list, so a validator accepts an object from a later x401 version. The schemas are published without a version and follow the latest specification.
+- Appendix C requires an `https` `return_uri`, and `data.request` in an `openid4vp-v1-signed` entry.
+- The proof header field table links each header field to its JSON Schema.
 - `credential_result_uri` is supplied by the Agent, not issued by the Verifier. The result may be hosted by the Agent, the relaying intermediary, or the remote fulfillment surface. The Verifier fetches an Agent-chosen `https` URL with redirect, address, size, and time bounds. `expires_at` now describes how long the host serves the URL.
 - Result binding is delegated to OpenID4VP. The spec no longer describes what a result's audience is; it says a result is bound as OpenID4VP specifies for the request's mode and the transport that delivered it. The earlier text described a signed request as binding the result's audience to the Verifier's identity, which is not what OpenID4VP does over the Digital Credentials API.
 - Response encryption follows `response_mode` on both paths: `dc_api.jwt` encrypts natively and on the relayed path (the remote handler produces the JWE); under `dc_api` the result travels in clear text. The relaying intermediary forwards the result unchanged.

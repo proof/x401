@@ -362,11 +362,11 @@ PROOF-RESULT: <base64url-json>
 
 The defined x401 proof header fields are:
 
-Header field | Direction | Decoded payload
------------- | --------- | ---------------
-`PROOF-REQUEST` | Verifier to Agent | [[ref: x401 Payload]]
-`PROOF-RESPONSE` | Agent to Verifier | [[ref: Result Artifact]] or [[ref: x401 Token Object]]
-`PROOF-RESULT` | Verifier to Agent | x401 response information, including [[ref: x401 Error Object]]
+Header field | Direction | Decoded payload | JSON Schema
+------------ | --------- | --------------- | -----------
+`PROOF-REQUEST` | Verifier to Agent | [[ref: x401 Payload]] | [Appendix C](#appendix-c-x401-request-object-json-schema)
+`PROOF-RESPONSE` | Agent to Verifier | [[ref: Result Artifact]] or [[ref: x401 Token Object]] | [Appendix D](#appendix-d-x401-response-object-json-schema)
+`PROOF-RESULT` | Verifier to Agent | x401 response information, including [[ref: x401 Error Object]] | [Appendix E](#appendix-e-x401-result-object-json-schema)
 
 The encoded value MUST be base64url-encoded UTF-8 JSON using the URL and filename safe alphabet defined by RFC 4648 Section 5 without padding. The decoded value MUST be a single JSON object.
 
@@ -1606,6 +1606,8 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
               "items": {
                 "type": "object",
                 "required": ["protocol", "data"],
+                "if": { "properties": { "protocol": { "const": "openid4vp-v1-signed" } } },
+                "then": { "properties": { "data": { "type": "object", "required": ["request"], "properties": { "request": true } } } },
                 "properties": {
                   "protocol": {
                     "type": "string",
@@ -1648,8 +1650,7 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
           "format": "uri",
           "description": "Optional OAuth token exchange resource value the Agent should request."
         }
-      },
-      "additionalProperties": false
+      }
     },
     "request_id": {
       "type": "string",
@@ -1663,6 +1664,7 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
     "return_uri": {
       "type": "string",
       "format": "uri",
+      "pattern": "^https://",
       "description": "Optional. Added by a relaying intermediary (never by the Verifier) to tell a remote handler where to POST the credential result. See Relayed Delivery to a Remote Handler."
     },
     "payment": {
@@ -1681,11 +1683,9 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
           "type": "string",
           "description": "Human-readable notes."
         }
-      },
-      "additionalProperties": false
+      }
     }
-  },
-  "additionalProperties": false
+  }
 }
 ```
 
@@ -1724,8 +1724,8 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
       "type": "object",
       "description": "A Result Artifact. It carries the Credential Result inline in credential_result or by reference in credential_result_uri.",
       "oneOf": [
-        { "required": ["credential_result"] },
-        { "required": ["credential_result_uri"] }
+        { "required": ["credential_result"], "properties": { "credential_result": true } },
+        { "required": ["credential_result_uri"], "properties": { "credential_result_uri": true } }
       ],
       "properties": {
         "credential_result": { "$ref": "#/$defs/credentialResult" },
@@ -1748,8 +1748,7 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
           "type": "string",
           "description": "An Agent Identifier for the HTTP caller, when the deployment binds the Agent to the retry."
         }
-      },
-      "additionalProperties": false
+      }
     },
     "tokenObject": {
       "type": "object",
@@ -1773,8 +1772,7 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
           "type": "string",
           "description": "The Verification Token issued to the Agent."
         }
-      },
-      "additionalProperties": false
+      }
     }
   }
 }
@@ -1791,7 +1789,7 @@ The JSON Schema below describes the JSON object that a `PROOF-RESULT` header fie
   "title": "x401 Proof Result Value",
   "description": "Schema for the JSON object that a PROOF-RESULT header field carries, base64url-encoded. An object with an error member is the x401 Error Object. A deployment-defined object MUST NOT carry an error member.",
   "type": "object",
-  "if": { "required": ["error"] },
+  "if": { "required": ["error"], "properties": { "error": true } },
   "then": { "$ref": "#/$defs/errorObject" },
   "$defs": {
     "errorObject": {
@@ -1826,8 +1824,7 @@ The JSON Schema below describes the JSON object that a `PROOF-RESULT` header fie
           "type": "string",
           "description": "The x401 request_id, when the error can be correlated to a proof template."
         }
-      },
-      "additionalProperties": false
+      }
     }
   }
 }
