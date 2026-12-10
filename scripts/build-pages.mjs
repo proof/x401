@@ -47,5 +47,6 @@ await writeFile(
   path.join(outputDir, "_redirects"),
   "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n",
 );
+await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), { recursive: true });
 await cp(headersFile, path.join(outputDir, "_headers"));
 await writeFile(path.join(outputDir, ".nojekyll"), "");
