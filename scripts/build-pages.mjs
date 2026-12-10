@@ -1,4 +1,4 @@
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderSpec } from "./render-spec.mjs";
@@ -46,6 +46,19 @@ await writeFile(
 await writeFile(
   path.join(outputDir, "_redirects"),
   "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n",
+);
+const specSource = await readFile(path.join(repoRoot, "spec.md"), "utf8");
+const appendixC = specSource.slice(specSource.indexOf("## Appendix C"));
+const requestSchemaMatch = appendixC.match(/```json\n([\s\S]*?)\n```/);
+if (!requestSchemaMatch) {
+  throw new Error("Appendix C of spec.md has no JSON Schema block");
+}
+const requestSchema = JSON.parse(requestSchemaMatch[1]);
+const requestSchemaUrl = new URL(requestSchema.$id);
+await mkdir(path.join(outputDir, path.dirname(requestSchemaUrl.pathname)), { recursive: true });
+await writeFile(
+  path.join(outputDir, requestSchemaUrl.pathname),
+  `${JSON.stringify(requestSchema, null, 2)}\n`,
 );
 await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), { recursive: true });
 await cp(headersFile, path.join(outputDir, "_headers"));

@@ -7,48 +7,36 @@
     "properties": {
         "proof_request": {
             "description": "The x401 payload, as the PROOF-REQUEST header field carries it.",
-            "type": "object",
-            "required": ["scheme", "version", "credential_requirements"],
-            "properties": {
-                "scheme": { "const": "x401" },
-                "version": { "type": "string" },
-                "credential_requirements": {
-                    "type": "object",
-                    "required": ["digital"],
-                    "properties": {
-                        "digital": {
-                            "type": "object",
-                            "required": ["requests"],
-                            "properties": {
-                                "requests": {
-                                    "type": "array",
-                                    "minItems": 1,
-                                    "items": {
-                                        "type": "object",
-                                        "required": ["protocol", "data"],
-                                        "properties": {
-                                            "protocol": { "type": "string" },
-                                            "data": { "type": "object" }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            "$ref": "https://x401.proof.com/spec/schemas/request.json"
         },
         "proof_result": {
             "description": "The x401 object, as the PROOF-RESULT header field carries it. An object with an error member is the x401 Error Object.",
             "type": "object",
-            "required": ["scheme", "version"],
+            "required": [
+                "scheme",
+                "version"
+            ],
             "properties": {
-                "scheme": { "const": "x401" },
-                "version": { "type": "string" },
-                "error": { "type": "string" },
-                "error_description": { "type": "string" },
-                "error_uri": { "type": "string", "format": "uri", "pattern": "^https://" },
-                "request_id": { "type": "string" }
+                "scheme": {
+                    "const": "x401"
+                },
+                "version": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "error_description": {
+                    "type": "string"
+                },
+                "error_uri": {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https://"
+                },
+                "request_id": {
+                    "type": "string"
+                }
             }
         }
     }
