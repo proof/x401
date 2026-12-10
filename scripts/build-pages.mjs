@@ -26,7 +26,11 @@ for (const spec of specs) {
       spec.markdown_paths.map((file) => readFile(path.join(repoRoot, spec.spec_directory, file), "utf8")),
     )
   ).join("\n");
-  const appendices = markdown.slice(markdown.indexOf("## Appendix C"));
+  const appendixStart = markdown.indexOf("## Appendix C");
+  if (appendixStart === -1) {
+    continue;
+  }
+  const appendices = markdown.slice(appendixStart);
   const schemas = [...appendices.matchAll(/```json\n([\s\S]*?)\n```/g)]
     .map(([, block]) => JSON.parse(block))
     .filter((schema) => typeof schema.$id === "string" && schema.$id.includes("/schemas/"));
@@ -74,8 +78,11 @@ await writeFile(
 );
 await writeFile(
   path.join(outputDir, "_redirects"),
-  "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n",
+  "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n/poppy    /poppy/1/      302\n/poppy/   /poppy/1/      302\n",
 );
-await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), { recursive: true });
+await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), {
+  recursive: true,
+  filter: (source) => !source.endsWith(".md"),
+});
 await cp(headersFile, path.join(outputDir, "_headers"));
 await writeFile(path.join(outputDir, ".nojekyll"), "");

@@ -8,7 +8,9 @@
       "logo_link": "https://x401.id",
       "output_path": "./www/spec/latest",
       "spec_directory": "./",
-      "markdown_paths": ["spec.md"],
+      "markdown_paths": [
+        "spec.md"
+      ],
       "source": {
         "host": "github",
         "account": "proof",
@@ -21,7 +23,24 @@
       "logo_link": "https://x401.id",
       "output_path": "./www/spec/0.1.0",
       "spec_directory": "./versions/0.1.0",
-      "markdown_paths": ["spec.md"],
+      "markdown_paths": [
+        "spec.md"
+      ],
+      "source": {
+        "host": "github",
+        "account": "proof",
+        "repo": "x401"
+      }
+    },
+    {
+      "title": "x401 extension for Poppy",
+      "logo": "x401-icon.svg",
+      "logo_link": "https://x401.id",
+      "output_path": "./www/poppy/1",
+      "spec_directory": "./poppy/1",
+      "markdown_paths": [
+        "index.md"
+      ],
       "source": {
         "host": "github",
         "account": "proof",
