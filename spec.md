@@ -1293,11 +1293,11 @@ On an HTML response, whatever its status code, the Verifier MAY emit each advert
 1. MUST use the tag name `data`.
 2. MUST set the `value` attribute to the MIME-type expression `application/json;x401=proof-required`. The `x401` parameter identifies the embedded carrier and signals the role of the element's text content.
 3. MUST set the `hidden` attribute so the element is not visually rendered.
-4. MUST contain a single JSON object as its text content. The JSON object MUST be a valid x401 payload as defined in [x401 Payload](#x401-payload), and MUST include a `$schema` member whose value is the JSON Schema URL for the x401 request object, `https://x401.proof.com/spec/schemas/request.json`. The `$schema` member is an informational marker that allows AI scrapers, content processors, and validators that retain only the JSON object to recognize it as an x401 proof requirement without prior knowledge of the surrounding HTML carrier.
+4. MUST contain a single JSON object as its text content. The JSON object MUST be a valid x401 payload as defined in [x401 Payload](#x401-payload), and MUST include a `$schema` member whose value is the JSON Schema URL for the x401 request object, `https://x401.proof.com/spec/0.2.0/schemas/request.json`. The `$schema` member is an informational marker that allows AI scrapers, content processors, and validators that retain only the JSON object to recognize it as an x401 proof requirement without prior knowledge of the surrounding HTML carrier.
 
 ```html
 <data value="application/json;x401=proof-required" hidden>{
-  "$schema": "https://x401.proof.com/spec/schemas/request.json",
+  "$schema": "https://x401.proof.com/spec/0.2.0/schemas/request.json",
   "scheme": "x401",
   "version": "0.2.0",
   "credential_requirements": {
@@ -1564,12 +1564,12 @@ x401 is best understood as:
 
 ## Appendix C: x401 Request Object JSON Schema
 
-The JSON Schema below describes the x401 proof requirement payload. The same schema applies whether the payload is carried as a base64url-encoded value in the `PROOF-REQUEST` header or embedded in HTML inside a `<data value="application/json;x401=proof-required" hidden>` element. The schema is published at the URL referenced by the `$schema` member of an embedded `<data>` element: `https://x401.proof.com/spec/schemas/request.json`.
+The JSON Schema below describes the x401 proof requirement payload. The same schema applies whether the payload is carried as a base64url-encoded value in the `PROOF-REQUEST` header or embedded in HTML inside a `<data value="application/json;x401=proof-required" hidden>` element. The schema is published at the URL referenced by the `$schema` member of an embedded `<data>` element: `https://x401.proof.com/spec/0.2.0/schemas/request.json`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://x401.proof.com/spec/schemas/request.json",
+  "$id": "https://x401.proof.com/spec/0.2.0/schemas/request.json",
   "title": "x401 Proof Requirement Payload",
   "description": "Schema for an x401 proof requirement payload as defined by the x401 specification.",
   "type": "object",
@@ -1578,7 +1578,7 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
     "$schema": {
       "type": "string",
       "format": "uri",
-      "description": "Informational marker, optional in the PROOF-REQUEST header form. When the payload is embedded in HTML as a <data> element, this MUST be set to https://x401.proof.com/spec/schemas/request.json so that content processors can recognize the object as an x401 proof requirement."
+      "description": "Informational marker, optional in the PROOF-REQUEST header form. When the payload is embedded in HTML as a <data> element, this MUST be set to https://x401.proof.com/spec/0.2.0/schemas/request.json so that content processors can recognize the object as an x401 proof requirement."
     },
     "scheme": {
       "type": "string",
@@ -1650,7 +1650,8 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
           "format": "uri",
           "description": "Optional OAuth token exchange resource value the Agent should request."
         }
-      }
+      },
+      "additionalProperties": false
     },
     "request_id": {
       "type": "string",
@@ -1683,20 +1684,22 @@ The JSON Schema below describes the x401 proof requirement payload. The same sch
           "type": "string",
           "description": "Human-readable notes."
         }
-      }
+      },
+      "additionalProperties": false
     }
-  }
+  },
+  "additionalProperties": false
 }
 ```
 
 ## Appendix D: x401 Response Object JSON Schema
 
-The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header field carries before base64url encoding: a [Result Artifact](#result-artifact) or an [x401 Token Object](#x401-token-object). The schema is published at `https://x401.proof.com/spec/schemas/response.json`.
+The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header field carries before base64url encoding: a [Result Artifact](#result-artifact) or an [x401 Token Object](#x401-token-object). The schema is published at `https://x401.proof.com/spec/0.2.0/schemas/response.json`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://x401.proof.com/spec/schemas/response.json",
+  "$id": "https://x401.proof.com/spec/0.2.0/schemas/response.json",
   "title": "x401 Proof Response Value",
   "description": "Schema for the JSON object that a PROOF-RESPONSE header field carries, base64url-encoded: a Result Artifact or an x401 Token Object.",
   "oneOf": [
@@ -1748,7 +1751,8 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
           "type": "string",
           "description": "An Agent Identifier for the HTTP caller, when the deployment binds the Agent to the retry."
         }
-      }
+      },
+      "additionalProperties": false
     },
     "tokenObject": {
       "type": "object",
@@ -1772,7 +1776,8 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
           "type": "string",
           "description": "The Verification Token issued to the Agent."
         }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }
@@ -1780,12 +1785,12 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
 
 ## Appendix E: x401 Result Object JSON Schema
 
-The JSON Schema below describes the JSON object that a `PROOF-RESULT` header field carries before base64url encoding. An object with an `error` member is an [x401 Error Object](#x401-error-object). A deployment-defined object is any object without an `error` member. The schema is published at `https://x401.proof.com/spec/schemas/result.json`.
+The JSON Schema below describes the JSON object that a `PROOF-RESULT` header field carries before base64url encoding. An object with an `error` member is an [x401 Error Object](#x401-error-object). A deployment-defined object is any object without an `error` member. The schema is published at `https://x401.proof.com/spec/0.2.0/schemas/result.json`.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://x401.proof.com/spec/schemas/result.json",
+  "$id": "https://x401.proof.com/spec/0.2.0/schemas/result.json",
   "title": "x401 Proof Result Value",
   "description": "Schema for the JSON object that a PROOF-RESULT header field carries, base64url-encoded. An object with an error member is the x401 Error Object. A deployment-defined object MUST NOT carry an error member.",
   "type": "object",
@@ -1824,7 +1829,8 @@ The JSON Schema below describes the JSON object that a `PROOF-RESULT` header fie
           "type": "string",
           "description": "The x401 request_id, when the error can be correlated to a proof template."
         }
-      }
+      },
+      "additionalProperties": false
     }
   }
 }

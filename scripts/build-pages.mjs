@@ -18,6 +18,35 @@ const { specs = [] } = JSON.parse(await readFile(path.join(repoRoot, "specs.json
 await rm(outputDir, { recursive: true, force: true });
 await renderSpec({ nowatch: true });
 
+const requiredSchemas = ["request.json", "response.json", "result.json"];
+for (const spec of specs) {
+  const specDir = path.resolve(repoRoot, spec.output_path);
+  const markdown = (
+    await Promise.all(
+      spec.markdown_paths.map((file) => readFile(path.join(repoRoot, spec.spec_directory, file), "utf8")),
+    )
+  ).join("\n");
+  const appendices = markdown.slice(markdown.indexOf("## Appendix C"));
+  const schemas = [...appendices.matchAll(/```json\n([\s\S]*?)\n```/g)]
+    .map(([, block]) => JSON.parse(block))
+    .filter((schema) => typeof schema.$id === "string" && schema.$id.includes("/schemas/"));
+  if (specDir === latestDir) {
+    for (const name of requiredSchemas) {
+      const expectedId = `https://x401.proof.com/spec/${version}/schemas/${name}`;
+      if (!schemas.some((schema) => schema.$id === expectedId)) {
+        throw new Error(`spec.md has no JSON Schema with $id ${expectedId}`);
+      }
+    }
+  }
+  await mkdir(path.join(specDir, "schemas"), { recursive: true });
+  for (const schema of schemas) {
+    await writeFile(
+      path.join(specDir, "schemas", path.basename(new URL(schema.$id).pathname)),
+      `${JSON.stringify(schema, null, 2)}\n`,
+    );
+  }
+}
+
 const currentVersionDir = path.join(outputDir, "spec", version);
 const renderedBySpecUp = specs.some(
   (spec) => path.resolve(repoRoot, spec.output_path ?? "") === currentVersionDir,
@@ -47,22 +76,6 @@ await writeFile(
   path.join(outputDir, "_redirects"),
   "/         /spec/latest/  302\n/spec     /spec/latest/  302\n/spec/    /spec/latest/  302\n",
 );
-const specSource = await readFile(path.join(repoRoot, "spec.md"), "utf8");
-const appendices = specSource.slice(specSource.indexOf("## Appendix C"));
-const schemaBaseUrl = "https://x401.proof.com/spec/schemas/";
-const publishedSchemas = [...appendices.matchAll(/```json\n([\s\S]*?)\n```/g)]
-  .map(([, block]) => JSON.parse(block))
-  .filter((schema) => typeof schema.$id === "string" && schema.$id.startsWith(schemaBaseUrl));
-for (const expected of ["request.json", "response.json", "result.json"]) {
-  if (!publishedSchemas.some((schema) => schema.$id === schemaBaseUrl + expected)) {
-    throw new Error(`spec.md has no JSON Schema with $id ${schemaBaseUrl}${expected}`);
-  }
-}
-for (const schema of publishedSchemas) {
-  const schemaPath = path.join(outputDir, new URL(schema.$id).pathname);
-  await mkdir(path.dirname(schemaPath), { recursive: true });
-  await writeFile(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-}
 await cp(path.join(repoRoot, "poppy"), path.join(outputDir, "poppy"), { recursive: true });
 await cp(headersFile, path.join(outputDir, "_headers"));
 await writeFile(path.join(outputDir, ".nojekyll"), "");
