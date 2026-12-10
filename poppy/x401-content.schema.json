@@ -10,34 +10,8 @@
             "$ref": "https://x401.proof.com/spec/schemas/request.json"
         },
         "proof_result": {
-            "description": "The x401 object, as the PROOF-RESULT header field carries it. An object with an error member is the x401 Error Object.",
-            "type": "object",
-            "required": [
-                "scheme",
-                "version"
-            ],
-            "properties": {
-                "scheme": {
-                    "const": "x401"
-                },
-                "version": {
-                    "type": "string"
-                },
-                "error": {
-                    "type": "string"
-                },
-                "error_description": {
-                    "type": "string"
-                },
-                "error_uri": {
-                    "type": "string",
-                    "format": "uri",
-                    "pattern": "^https://"
-                },
-                "request_id": {
-                    "type": "string"
-                }
-            }
+            "description": "The x401 object, as the PROOF-RESULT header field carries it.",
+            "$ref": "https://x401.proof.com/spec/schemas/result.json"
         }
     }
 }

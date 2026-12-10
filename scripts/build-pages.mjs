@@ -53,7 +53,7 @@ const schemaBaseUrl = "https://x401.proof.com/spec/schemas/";
 const publishedSchemas = [...appendices.matchAll(/```json\n([\s\S]*?)\n```/g)]
   .map(([, block]) => JSON.parse(block))
   .filter((schema) => typeof schema.$id === "string" && schema.$id.startsWith(schemaBaseUrl));
-for (const expected of ["request.json", "response.json"]) {
+for (const expected of ["request.json", "response.json", "result.json"]) {
   if (!publishedSchemas.some((schema) => schema.$id === schemaBaseUrl + expected)) {
     throw new Error(`spec.md has no JSON Schema with $id ${schemaBaseUrl}${expected}`);
   }

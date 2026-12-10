@@ -1779,3 +1779,56 @@ The JSON Schema below describes the JSON object that a `PROOF-RESPONSE` header f
   }
 }
 ```
+
+## Appendix E: x401 Result Object JSON Schema
+
+The JSON Schema below describes the JSON object that a `PROOF-RESULT` header field carries before base64url encoding. An object with an `error` member is an [x401 Error Object](#x401-error-object). A deployment-defined object is any object without an `error` member. The schema is published at `https://x401.proof.com/spec/schemas/result.json`.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://x401.proof.com/spec/schemas/result.json",
+  "title": "x401 Proof Result Value",
+  "description": "Schema for the JSON object that a PROOF-RESULT header field carries, base64url-encoded. An object with an error member is the x401 Error Object. A deployment-defined object MUST NOT carry an error member.",
+  "type": "object",
+  "if": { "required": ["error"] },
+  "then": { "$ref": "#/$defs/errorObject" },
+  "$defs": {
+    "errorObject": {
+      "type": "object",
+      "required": ["scheme", "version", "error"],
+      "description": "An x401 Error Object, which reports that a submitted x401 credential result failed or could not be processed.",
+      "properties": {
+        "scheme": {
+          "type": "string",
+          "const": "x401",
+          "description": "MUST be the string \"x401\"."
+        },
+        "version": {
+          "type": "string",
+          "description": "The x401 error object version."
+        },
+        "error": {
+          "type": "string",
+          "description": "A verifier-defined error code. The value SHOULD be a short ASCII token suitable for logs and programmatic handling."
+        },
+        "error_description": {
+          "type": "string",
+          "description": "Human-readable diagnostic text."
+        },
+        "error_uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "description": "HTTPS URL identifying documentation for the error."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "The x401 request_id, when the error can be correlated to a proof template."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
+```

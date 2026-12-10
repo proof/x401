@@ -24,3 +24,4 @@ jobs:
       - run: test -f www/poppy/x401-content.schema.json
       - run: test -f www/spec/schemas/request.json
       - run: test -f www/spec/schemas/response.json
+      - run: test -f www/spec/schemas/result.json
