@@ -2,38 +2,37 @@
 
 ## Introduction
 
-Some answers need a claim about the User that the Personal Agent can't make, such as their age, a
-licence, or that a person is behind the agent. A Company can ask for a credential an Issuer signed
-before it answers.
+A Company might need to know a User behind a Personal Agent. For example, a sports betting Company
+might need to have proof that the User behind the Personal Agent is above a certain age.
 
-1. The Personal Agent makes its request as usual. The Company doesn't answer it. It refuses with
-   the proof requirement: an OpenID4VP request for the credential and the claims it needs ([section 3](#asking-for-proof)).
-2. The Personal Agent gets a presentation from the User's Credential Manager ([section 4](#getting-the-presentation)).
-3. The Personal Agent makes the same request again with the result. The Company verifies it and
-   answers as it would have without this extension, or rejects the result and answers nothing
-   ([5](#sending-the-result), [6](#verifying-the-result)).
+The x401 extension adds a mechanism by which Companies and Personal Agents can agree on how to
+request, present and verify credentials.
+
+1. The Personal Agent makes a request, the Company returns an x401 proof-request for the credential
+   and the claims it needs ([section 3](#asking-for-proof)).
+2. The Personal Agent gets a credential presentation from the User's Credential Manager
+   ([section 4](#getting-the-presentation)).
+3. The Personal Agent makes the same request again with the x401 proof-response, the Company
+   verifies it and answers as it would have without this extension, or rejects the result
+   ([sections 5](#sending-the-result) and [6](#verifying-the-result)).
 
 This guarantees two things:
 
-- **The claim comes from an Issuer.** The Company checks a signature from a party it chose, not a
-  statement from the Personal Agent.
-- **The proof is for this Session.** The request's `nonce` commits to the Session that receives it,
-  so a presentation made for another Company, or in another Session, doesn't answer it.
+- **The credential comes from an Issuer the Company trusts.** The Company cryptographically verifies
+  the credential presentation and that the credential was issued by a trusted Issuer.
+- **The credential is tied to the Session.** The Company binds the proof-request's `nonce` to the
+  Session `sid` that triggered the credential requirement.
 
-This page defines version 1 of the `x401.proof.com/poppy` extension. It uses the terms in the
-[specification](https://personalagentprotocol.org/docs/1.0/spec). [x401 0.2.0](https://x401.proof.com/spec/0.2.0/) defines the header
-fields that carry the requirement and the answer. This page defines the exchange in a Session, at
-APIs, MCP servers and conversations.
-
-The Company chooses the credential, its format, and its Issuer. It states that choice in the
-request's DCQL query.
+This page defines version 1 of the `x401.proof.com/poppy` extension. It defines the exchange in a
+Session, at APIs, MCP servers and conversations.
 
 Terms from the specifications this page builds on:
 
 | Term | Meaning |
 | --- | --- |
 | Credential Manager | The software that holds the User's credentials and answers a request for one |
-| Issuer | The party that signed a credential and that the Company decides to accept |
+| Credential | A credential as defined by the [Verifiable Credentials Data Model 2.0](https://www.w3.org/TR/vc-data-model-2.0/) specification |
+| Issuer | The party that signs a credential |
 | Origin | The identifier a platform reports for the caller of the Digital Credentials API ([OpenID4VP 2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-2)) |
 | DCQL | The query language that states which credential and which claims a request asks for ([OpenID4VP 6](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6)) |
 | Result Artifact | The object x401 defines to carry a Credential Manager's result, inline or by reference |
