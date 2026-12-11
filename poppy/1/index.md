@@ -31,7 +31,7 @@ Terms from the specifications this page builds on:
 | Term | Meaning |
 | --- | --- |
 | Credential Manager | The software that holds the User's credentials and answers a request for one |
-| Credential | A credential as defined by the [Verifiable Credentials Data Model 2.0](https://www.w3.org/TR/vc-data-model-2.0/) specification |
+| Credential | A credential in a format that OpenID4VP supports ([OpenID4VP Appendix B](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-B)), such as a W3C Verifiable Credential, an SD-JWT VC or an ISO mdoc |
 | Issuer | The party that signs a credential |
 | Origin | The identifier a platform reports for the caller of the Digital Credentials API ([OpenID4VP 2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-2)) |
 | DCQL | The query language that states which credential and which claims a request asks for ([OpenID4VP 6](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6)) |
