@@ -7,11 +7,11 @@ licence, or that a person is behind the agent. A Company can ask for a credentia
 before it answers.
 
 1. The Personal Agent makes its request as usual. The Company doesn't answer it. It refuses with
-   the proof requirement: an OpenID4VP request for the credential and the claims it needs (3).
-2. The Personal Agent gets a presentation from the User's Credential Manager (4).
+   the proof requirement: an OpenID4VP request for the credential and the claims it needs ([section 3](#asking-for-proof)).
+2. The Personal Agent gets a presentation from the User's Credential Manager ([section 4](#getting-the-presentation)).
 3. The Personal Agent makes the same request again with the result. The Company verifies it and
    answers as it would have without this extension, or rejects the result and answers nothing
-   (5, 6).
+   ([5](#sending-the-result), [6](#verifying-the-result)).
 
 This guarantees two things:
 
@@ -52,7 +52,7 @@ A Company that supports this extension lists it in `extensions` in its `poppy.js
 :::
 
 Support means that the Company composes x401 proof requests, accepts results at the interfaces
-where it asks for them, and verifies them as section 6 defines.
+where it asks for them, and verifies them as [section 6](#verifying-the-result) defines.
 
 A Personal Agent that supports this extension declares it in `Poppy-Extensions` ([spec
 3.4](https://personalagentprotocol.org/docs/1.0/spec#versions)):
@@ -74,10 +74,6 @@ Origins where it is invoked, in `extensions` in its client metadata document ([s
 }
 ```
 :::
-
-| Member | Req. | Description |
-| --- | --- | --- |
-| `origins` | See below | The Origins that the platform reports to the Credential Manager when the Personal Agent has a request invoked |
 
 The Personal Agent MUST list in `origins` every Origin where it has the Digital Credentials API
 invoked for a Company's request.
@@ -108,8 +104,8 @@ the OpenID4VP request in `credential_requirements.digital`. Its JSON Schema is
 The Company MUST compose a signed OpenID4VP request (`openid4vp-v1-signed`).
 
 The Company MUST set the request's `nonce` to a random part, a period, and a hash part. The random
-part is at least 32 bytes, base64url-encoded without padding. A party other than the Company MUST
-NOT be able to predict it. The Company MUST make a new random part for a new request. The hash part
+part is a fresh, cryptographically random value, as [OpenID4VP 5.2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.2) requires for
+`nonce`, base64url-encoded without padding. The hash part
 is the SHA-256 hash of the random part, a line feed, the Session JWT's `aud`, a line feed, its
 `iss`, a line feed, and its `sid`, in ASCII, base64url-encoded without padding.
 
@@ -131,7 +127,7 @@ iBoPN4Xeu6dvaDM78pqkYjXDNqT0Y0ChvwqnhrA7Y4Y.k-Kdb8lmwq5SXgQqHkAb5eKBW-bnsSdG9ofp
 A request can hold more than one entry in `requests`, and the Credential Manager chooses the entry
 it answers. The Company MUST use the same `nonce` in every entry.
 
-When the Personal Agent's client metadata document lists `origins` (2), the Company MUST set the
+When the Personal Agent's client metadata document lists `origins` ([section 2](#advertising-support)), the Company MUST set the
 request's `expected_origins` to them
 ([OpenID4VP A.2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#appendix-A.2)).
 x401 relayed delivery has no invoking Web origin and doesn't use the field.
@@ -161,8 +157,8 @@ Content-Type: application/json
 
 ### MCP
 
-The tool returns an error result, with `isError` set to `true`, and the payload in `proof_request`
-in `structuredContent` under `x401.proof.com/poppy`. The payload is the same JSON object that
+The tool returns an error result, with `isError` set to `true`, and the payload in
+`structuredContent["x401.proof.com/poppy"].proof_request`. The payload is the same JSON object that
 `PROOF-REQUEST` carries:
 
 ::: example Tool result: Company → Personal Agent
@@ -211,8 +207,8 @@ A Company message carries the payload in `extensions["x401.proof.com/poppy"].pro
 
 ### Websites
 
-A Company that needs a credential on its website asks for it in its own pages, for example with the
-Digital Credentials API.
+A Company that needs a credential on its website asks for it natively using the Digital Credentials
+API.
 
 ## Getting the presentation
 
@@ -223,7 +219,7 @@ JWT, and compare it with the hash part in the `nonce` of every entry in `request
 differs, the Personal Agent MUST NOT get a presentation for the request.
 
 The Personal Agent has `credential_requirements` invoked through the Digital Credentials API at an
-Origin it lists in `origins` (2), or gives the request to a Credential Manager through x401 relayed
+Origin it lists in `origins` ([section 2](#advertising-support)), or gives the request to a Credential Manager through x401 relayed
 delivery.
 
 The Personal Agent SHOULD keep the proof request out of its model's context.
@@ -234,9 +230,7 @@ The Personal Agent sends the Result Artifact that
 [x401 0.2.0](https://x401.proof.com/spec/0.2.0/) defines. Its JSON Schema is
 [response.json](https://x401.proof.com/spec/0.2.0/schemas/response.json).
 
-The Personal Agent MUST send the result in the Session that received the proof request (4). When
-that Session ends, the Personal Agent starts a new Session and sends its request again ([spec
-5.5](https://personalagentprotocol.org/docs/1.0/spec#ending-sessions)), and the Company asks for proof again.
+The Personal Agent MUST send the result in the Session that received the proof request ([section 4](#getting-the-presentation)).
 
 The Personal Agent MUST keep the Result Artifact out of its model's context.
 
@@ -258,7 +252,7 @@ PROOF-RESPONSE: eyJjcmVkZW50aWFsX3Jlc3VsdCI6eyJwcm90b2NvbCI6…
 ### MCP
 
 The Personal Agent calls the same tool again, with the same arguments, and the Result Artifact in
-`_meta` under `x401.proof.com/poppy`:
+`_meta["x401.proof.com/poppy"]`:
 
 ::: example Tool call: Personal Agent → Company
 ```json
@@ -296,14 +290,14 @@ Content-Type: application/json
 ```
 :::
 
-## What the Company checks
+## Verifying the result
 
 The Company MUST verify the result, including its binding, as
 [x401 0.2.0](https://x401.proof.com/spec/0.2.0/) defines. When the request was invoked through the
 Digital Credentials API, the Origin of the request is an Origin that the Personal Agent lists in
-`origins` (2).
+`origins` ([section 2](#advertising-support)).
 
-The Company MUST check that the result arrives in the Session that its `nonce` commits to (3).
+The Company MUST check that the result arrives in the Session that its `nonce` commits to ([section 3](#asking-for-proof)).
 
 A Company that rejects a result returns an x401 Error Object, in the carrier that asked for the
 proof:
@@ -311,12 +305,13 @@ proof:
 | Interface | Ask | Rejection |
 | --- | --- | --- |
 | API | `PROOF-REQUEST` header field | `PROOF-RESULT` header field |
-| MCP | `structuredContent` under `x401.proof.com/poppy` | `proof_result` in the same place, with `isError` set to `true` |
-| Conversations | A Company message's `extensions` | `proof_result` in a Company message's `extensions` |
+| MCP | `structuredContent["x401.proof.com/poppy"].proof_request` | `structuredContent["x401.proof.com/poppy"].proof_result`, with `isError` set to `true` |
+| Conversations | `extensions["x401.proof.com/poppy"].proof_request` in a Company message | `extensions["x401.proof.com/poppy"].proof_result` in a Company message |
 
-At an API, the Company answers a rejected result with HTTP 403, `proof_required` in the body, and
-the Error Object in `PROOF-RESULT`. A Company that asks again MAY add a `PROOF-REQUEST` with a new
-`nonce`.
+At an API, the Company answers a rejected result with HTTP 403 and `proof_required` in the body.
+
+A Company that asks again MAY put a new proof request, with a new `nonce`, in the response or message
+that carries the rejection.
 
 After a result verifies, a Company MAY accept the Session for the same requirement on later
 requests, for as long as it chooses.
@@ -338,11 +333,11 @@ hold the credentials it issues.
 ### A request sent by another Company
 
 A Company can send a Personal Agent a proof request that another Company composed, or compose its
-own request around another Company's `nonce`. The hash part of the `nonce` (3) comes from the
-Session that receives the requirement, so the comparison in section 4 mitigates both scenarios: a
+own request around another Company's `nonce`. The hash part of the `nonce` ([section 3](#asking-for-proof)) comes from the
+Session that receives the requirement, so the comparison in [section 4](#getting-the-presentation) mitigates both scenarios: a
 Personal Agent in another Session reads a hash part that its own Session's claims don't make.
 
-The checks in section 4 rely on the Personal Agent. A Company chooses which Personal Agents it
+The checks in [section 4](#getting-the-presentation) rely on the Personal Agent. A Company chooses which Personal Agents it
 accepts ([spec 4.1](https://personalagentprotocol.org/docs/1.0/spec#agent-identity)).
 
 ### Linking Users across Companies
