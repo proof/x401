@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The `x401.proof.com/poppy` Poppy extension page, version 1, at `https://x401.proof.com/poppy/1/`. `/poppy` and `/poppy/` redirect to it.
 - Appendix E, a JSON Schema for the `PROOF-RESULT` value (the x401 Error Object, or a deployment-defined object with no `error` member), published at `https://x401.proof.com/spec/0.2.0/schemas/result.json`.
 - Appendix D, a JSON Schema for the `PROOF-RESPONSE` value (a Result Artifact or an x401 Token Object), published at `https://x401.proof.com/spec/0.2.0/schemas/response.json`.
 - JSON Schema for the conversation message content of the `x401.proof.com/poppy` Poppy extension, published for version 1 of the extension at `https://x401.proof.com/poppy/1/x401-content.schema.json`.
