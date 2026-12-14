@@ -21,7 +21,7 @@ This guarantees two things:
 - **The credential comes from an Issuer the Company trusts.** The Company cryptographically verifies
   the credential presentation and that the credential was issued by a trusted Issuer.
 - **The credential is tied to the Session.** The Company binds the proof-request's `nonce` to the
-  Session `sid` that triggered the credential requirement.
+  Session `sid` and User ID `sub` that triggered the credential requirement.
 
 This page defines version 1 of the `x401.proof.com/poppy` extension. It defines the exchange in a
 Session, at APIs, MCP servers and conversations.
@@ -80,10 +80,23 @@ invoked for a Company's request.
 Support means that the Personal Agent reads a proof requirement, gets a result for the Company's
 request, and sends the result through the interface that asked for it.
 
-A Company MUST NOT send a proof requirement to a request that doesn't declare this extension. It
-answers that request its own way, or refuses it with `extension_required` and `extension` set to
-`x401.proof.com/poppy` ([spec 3.3](https://personalagentprotocol.org/docs/1.0/spec#extensions)). An MCP server returns
-`extension_required` only to refuse the Personal Agent entirely ([spec 7](https://personalagentprotocol.org/docs/1.0/spec#apis)).
+A Company MUST NOT send a proof requirement to a request that doesn't declare its expected version
+of this extension. When that request needs a credential, the Company refuses it with
+`extension_required`, `extension` set to `x401.proof.com/poppy`, and `version` set to its expected
+version ([spec 3.3](https://personalagentprotocol.org/docs/1.0/spec#extensions)):
+
+::: example Response: Company → Personal Agent
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{ "error": "extension_required", "extension": "x401.proof.com/poppy", "version": "1" }
+```
+:::
+
+An MCP server returns `extension_required` only to refuse the Personal Agent entirely ([spec
+7](https://personalagentprotocol.org/docs/1.0/spec#apis)). A tool returns an error result, with
+`isError` set to `true`, that names the extension and its version.
 
 In conversations, this extension's content is in `extensions["x401.proof.com/poppy"]` ([spec
 8.4](https://personalagentprotocol.org/docs/1.0/spec#message-fields)). Its JSON Schema is
@@ -106,7 +119,8 @@ The Company MUST set the request's `nonce` to a random part, a period, and a has
 part is a fresh, cryptographically random value, as [OpenID4VP 5.2](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-5.2) requires for
 `nonce`, base64url-encoded without padding. The hash part
 is the SHA-256 hash of the random part, a line feed, the Session JWT's `aud`, a line feed, its
-`iss`, a line feed, and its `sid`, in ASCII, base64url-encoded without padding.
+`iss`, a line feed, its `sid`, a line feed, and its `sub`, in ASCII, base64url-encoded without
+padding.
 
 ::: example Hash input, with the line feeds shown
 ```text
@@ -114,17 +128,21 @@ iBoPN4Xeu6dvaDM78pqkYjXDNqT0Y0ChvwqnhrA7Y4Y
 https://auth.example.com
 https://agent.example/agent.json
 s_4Qa7Hk2
+u_Lw8eR3pT
 ```
 :::
 
 ::: example nonce
 ```text
-iBoPN4Xeu6dvaDM78pqkYjXDNqT0Y0ChvwqnhrA7Y4Y.k-Kdb8lmwq5SXgQqHkAb5eKBW-bnsSdG9ofpgM8nS1g
+iBoPN4Xeu6dvaDM78pqkYjXDNqT0Y0ChvwqnhrA7Y4Y.3T1vQ8x0uuyc4MzDkHw94uS2POPSUef5FA-Ow0MkaSg
 ```
 :::
 
 A request can hold more than one entry in `requests`, and the Credential Manager chooses the entry
 it answers. The Company MUST use the same `nonce` in every entry.
+
+The Company MUST require cryptographic holder binding for every credential, as [OpenID4VP
+6.1](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html#section-6.1) specifies.
 
 When the Personal Agent's client metadata document lists `origins` ([section 2](#advertising-support)), the Company MUST set the
 request's `expected_origins` to them
@@ -137,6 +155,9 @@ The Credential Manager then encrypts the result for the Company, so that the Per
 party that relays the result can't read the User's claims.
 
 The Company SHOULD ask only for the claims that its decision needs.
+
+The Company SHOULD NOT offer the x401 OAuth token exchange (`oauth`). It accepts the Session
+instead, as [section 6](#verifying-the-result) defines.
 
 ### APIs
 
@@ -204,6 +225,9 @@ A Company message carries the payload in `extensions["x401.proof.com/poppy"].pro
 ```
 :::
 
+The Company decides which messages need a credential, and which later messages a verified result
+applies to.
+
 ### Websites
 
 A Company that needs a credential on its website asks for it natively using the Digital Credentials
@@ -213,8 +237,8 @@ API.
 
 The Personal Agent reads the `nonce` from the request.
 
-The Personal Agent MUST make the hash part again from the `aud`, `iss` and `sid` of its own Session
-JWT, and compare it with the hash part in the `nonce` of every entry in `requests`. When one
+The Personal Agent MUST make the hash part again from the `aud`, `iss`, `sid` and `sub` of its own
+Session JWT, and compare it with the hash part in the `nonce` of every entry in `requests`. When one
 differs, the Personal Agent MUST NOT get a presentation for the request.
 
 The Personal Agent has `credential_requirements` invoked through the Digital Credentials API at an
@@ -235,8 +259,8 @@ The Personal Agent MUST keep the Result Artifact out of its model's context.
 
 ### APIs
 
-The Personal Agent sends the same request again, with the same method, target URI, and content, and
-the Result Artifact in `PROOF-RESPONSE`:
+The Personal Agent retries the request with the Result Artifact in `PROOF-RESPONSE`, as [x401
+0.2.0](https://x401.proof.com/spec/0.2.0/#route-retry-headers) specifies:
 
 ::: example Request: Personal Agent → Company
 ```http
@@ -292,7 +316,8 @@ Content-Type: application/json
 ## Verifying the result
 
 The Company MUST verify the result, including its binding, as
-[x401 0.2.0](https://x401.proof.com/spec/0.2.0/) defines. When the request was invoked through the
+[x401 0.2.0](https://x401.proof.com/spec/0.2.0/) defines. At MCP, the tool and its arguments take
+the place of x401's route and method. When the request was invoked through the
 Digital Credentials API, the Origin of the request is an Origin that the Personal Agent lists in
 `origins` ([section 2](#advertising-support)).
 
@@ -313,7 +338,7 @@ A Company that asks again MAY put a new proof request, with a new `nonce`, in th
 that carries the rejection.
 
 After a result verifies, a Company MAY accept the Session for the same requirement on later
-requests, for as long as it chooses.
+requests, while the credential is valid.
 
 ## Security considerations
 
